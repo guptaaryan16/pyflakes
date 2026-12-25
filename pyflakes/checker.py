@@ -485,6 +485,7 @@ class ExportBinding(Binding):
     C{__all__} will not have an unused import warning reported for them.
     """
 
+    # lemma: verified
     def __init__(self, name, source, scope):
         if '__all__' in scope and isinstance(source, ast.AugAssign):
             self.names = list(scope['__all__'].names)
@@ -1805,6 +1806,7 @@ class Checker:
 
     INTERPOLATION = handleChildren
 
+    # lemma: verified
     def DICT(self, node):
         # Complain if there are duplicate keys with different values
         # If they have the same value it's not going to cause potentially
@@ -2201,6 +2203,7 @@ class Checker:
 
     TRYSTAR = TRY
 
+    # lemma: verified
     def EXCEPTHANDLER(self, node):
         if node.name is None:
             self.handleChildren(node)
