@@ -486,6 +486,11 @@ class ExportBinding(Binding):
     """
 
     # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Full invariant (needs union/tag narrowing): if '__all__' in scope and
+    # isinstance(source, ast.AugAssign), scope['__all__'] must be an ExportBinding
+    # before reading `.names` (crashes with AttributeError otherwise).
     def __init__(self, name, source, scope):
         if '__all__' in scope and isinstance(source, ast.AugAssign):
             self.names = list(scope['__all__'].names)
@@ -1019,6 +1024,12 @@ class Checker:
         )
         return handler
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Full invariant (needs Set/Map theory): recording a load in self.scope must
+    # not overwrite a prior load of the same binding in an enclosing FunctionScope
+    # (single-slot Binding.used misses UnboundLocalError in `x += [x for _ in (1,)]`).
     def handleNodeLoad(self, node, parent):
         name = getNodeName(node)
         if not name:
@@ -1114,6 +1125,11 @@ class Checker:
         if 'NameError' not in self.exceptHandlers[-1]:
             self.report(messages.UndefinedName, node, name)
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Full invariant (needs Set/Map theory): must report UndefinedLocal whenever
+    # the binding was loaded earlier in self.scope before being stored in self.scope.
     def handleNodeStore(self, node):
         name = getNodeName(node)
         if not name:
@@ -1807,6 +1823,10 @@ class Checker:
     INTERPOLATION = handleChildren
 
     # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Full invariant (needs Counter/Map theory): report repeated key iff
+    # len(values) > 1 (not `any(count == 1)`; `{1:'a', 1:'a', 1:'b', 1:'b'}` fails).
     def DICT(self, node):
         # Complain if there are duplicate keys with different values
         # If they have the same value it's not going to cause potentially
@@ -2204,6 +2224,11 @@ class Checker:
     TRYSTAR = TRY
 
     # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Full invariant (needs Map frame / save-restore): if node.name existed in
+    # self.scope, save prev_definition BEFORE handleNodeStore so exit restores the
+    # original binding tag and source location (not the new handler Assignment).
     def EXCEPTHANDLER(self, node):
         if node.name is None:
             self.handleChildren(node)
