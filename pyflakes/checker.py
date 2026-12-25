@@ -486,7 +486,7 @@ class ExportBinding(Binding):
     """
 
     def __init__(self, name, source, scope):
-        if '__all__' in scope and isinstance(source, ast.AugAssign):
+        if isinstance(scope.get('__all__'), ExportBinding) and isinstance(source, ast.AugAssign):
             self.names = list(scope['__all__'].names)
         else:
             self.names = []

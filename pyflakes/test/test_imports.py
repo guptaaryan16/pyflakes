@@ -1084,6 +1084,25 @@ class TestSpecialAll(TestCase):
             __all__ += ['c', 'd']
         ''', m.UndefinedExport, m.UndefinedExport)
 
+    def test_augmentedAssignment_non_export_binding(self):
+        """
+        C{__all__ += ...} does not crash when C{__all__} was previously bound
+        to a non-export binding (function, import, annotation, etc.).
+        """
+        self.flakes('''
+        def __all__():
+            pass
+        __all__ += ['a']
+        ''', m.UndefinedExport)
+        self.flakes('''
+        import __all__
+        __all__ += ['a']
+        ''', m.UndefinedExport)
+        self.flakes('''
+        __all__: list
+        __all__ += ['a']
+        ''', m.UndefinedExport, m.UndefinedName)
+
     def test_list_concatenation_assignment(self):
         """
         The C{__all__} variable is defined through list concatenation.
